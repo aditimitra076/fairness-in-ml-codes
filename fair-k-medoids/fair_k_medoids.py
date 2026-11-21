@@ -1,20 +1,4 @@
-"""
-fair_k_medoids.py
------------------
-Fair-PAM: a fairness-aware Partitioning Around Medoids heuristic.
 
-Fairness objective
-------------------
-  GA(M) = (1 / |A|) * sum_{x in A} min_{m in M} dist(x, m)
-  GB(M) = (1 / |B|) * sum_{x in B} min_{m in M} dist(x, m)
-  F(M)  = max(GA(M), GB(M))
-
-Swap selection is based on minimising F(M), NOT the total distance.
-Cluster assignment is still nearest-medoid (same as normal PAM).
-
-Group labels are used only to compute GA, GB and F.
-They are never used as clustering features.
-"""
 
 import time
 import numpy as np
@@ -27,63 +11,40 @@ from normal_k_medoids import (
 )
 
 
-# ---------------------------------------------------------------------------
 # Fair-objective helpers
-# ---------------------------------------------------------------------------
+
 
 def calculate_group_costs(
-    D: np.ndarray,
-    medoid_indices: np.ndarray,
-    labels: np.ndarray,
-    groups: np.ndarray,
+    D: np.ndarray, # dist matrix pf all data points
+    medoid_indices: np.ndarray, #indices of the selected medoids
+    labels: np.ndarray, # cluster assignmenet of every data point
+    groups: np.ndarray, # group membership of every data point
 ) -> tuple:
-    """
-    Compute per-group average nearest-medoid distances.
+   
+    n = D.shape[0] # nXn distance matrix
+    assigned_medoids = medoid_indices[labels]   #tells us which cluster each point belongs to         # shape (n,)
+    point_costs = D[np.arange(n), assigned_medoids]     # shape (n,) #retrieves dist bw every data point and its assigned medoid
 
-    Parameters
-    ----------
-    D             : (n, n) pairwise distance matrix.
-    medoid_indices: (k,) current medoid indices.
-    labels        : (n,) cluster assignment (0-indexed into medoid_indices).
-    groups        : (n,) group labels, 'A' or 'B'.
-
-    Returns
-    -------
-    cost_A : float – average nearest-medoid distance for Group A.
-    cost_B : float – average nearest-medoid distance for Group B.
-    """
-    n = D.shape[0]
-    assigned_medoids = medoid_indices[labels]            # shape (n,)
-    point_costs = D[np.arange(n), assigned_medoids]     # shape (n,)
-
+#sepearating the group
     mask_A = (groups == 'A')
     mask_B = (groups == 'B')
 
+#avg costs
     cost_A = float(point_costs[mask_A].mean()) if mask_A.any() else 0.0
     cost_B = float(point_costs[mask_B].mean()) if mask_B.any() else 0.0
 
     return cost_A, cost_B
 
-
+#fair pam objective
 def calculate_fair_objective(
     D: np.ndarray,
     medoid_indices: np.ndarray,
     labels: np.ndarray,
     groups: np.ndarray,
 ) -> float:
-    """
-    F(M) = max(GA(M), GB(M)).
-
-    Parameters
-    ----------
-    D, medoid_indices, labels, groups – as above.
-
-    Returns
-    -------
-    fair_obj : float
-    """
+    
     cost_A, cost_B = calculate_group_costs(D, medoid_indices, labels, groups)
-    return max(cost_A, cost_B)
+    return max(cost_A, cost_B) #taking max
 
 
 def find_best_fair_swap(
@@ -91,35 +52,19 @@ def find_best_fair_swap(
     medoid_indices: np.ndarray,
     groups: np.ndarray,
 ) -> tuple:
-    """
-    Exhaustive one-medoid swap search using the fair objective F(M).
-
-    For every current medoid m_j and every non-medoid candidate c,
-    evaluate F(M - {m_j} + {c}) and record the best strictly-improving swap.
-
-    Parameters
-    ----------
-    D             : (n, n) distance matrix.
-    medoid_indices: (k,) current medoid indices.
-    groups        : (n,) group labels.
-
-    Returns
-    -------
-    best_fair_obj       : float  – best fair objective found.
-    best_medoid_indices : (k,) np.ndarray – updated medoid set.
-    improved            : bool  – True if a strictly improving swap was found.
-    """
+   
     n = D.shape[0]
     k = len(medoid_indices)
-    medoid_set = set(medoid_indices.tolist())
-    non_medoids = np.array([i for i in range(n) if i not in medoid_set])
+    medoid_set = set(medoid_indices.tolist()) #store current medoid in a set
+    non_medoids = np.array([i for i in range(n) if i not in medoid_set]) #identifying non medoid points
 
     # Baseline fair objective
     labels_curr = assign_clusters(D, medoid_indices)
-    best_fair_obj = calculate_fair_objective(D, medoid_indices, labels_curr, groups)
+    best_fair_obj = calculate_fair_objective(D, medoid_indices, labels_curr, groups) #fairness objective of current clustering
     best_medoid_indices = medoid_indices.copy()
     improved = False
 
+#start trying medoid replacements
     for j in range(k):
         for c in non_medoids:
             candidate = medoid_indices.copy()
@@ -142,32 +87,7 @@ def run_fair_pam(
     max_iter: int = 100,
     seed: int = 42,
 ) -> dict:
-    """
-    Run Fair-PAM with multiple random initialisations and return the best solution
-    according to the fair objective F(M) = max(GA(M), GB(M)).
-
-    Parameters
-    ----------
-    X        : (n, 2) feature matrix.
-    groups   : (n,) group labels 'A' or 'B'.
-    k        : number of medoids (default 2).
-    n_init   : number of random initialisations (default 10).
-    max_iter : maximum accepted swaps per run (default 100).
-    seed     : random seed for reproducibility (default 42).
-
-    Returns
-    -------
-    result : dict with keys
-        'medoid_indices' : np.ndarray (k,) – final medoid indices.
-        'medoid_coords'  : np.ndarray (k, 2) – actual coordinates.
-        'labels'         : np.ndarray (n,) – cluster labels (0 … k-1).
-        'total_cost'     : float – total distance (for comparison only).
-        'cost_A'         : float – Group A average distance.
-        'cost_B'         : float – Group B average distance.
-        'fair_obj'       : float – F(M) = max(cost_A, cost_B).
-        'n_swaps'        : int – number of accepted swaps in winning run.
-        'runtime_s'      : float – wall-clock seconds for winning run.
-    """
+    
     n = X.shape[0]
     D = _euclidean_distance_matrix(X)
     # Use the SAME seed as normal PAM so both algorithms get identical init candidates

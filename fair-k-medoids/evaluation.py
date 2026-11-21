@@ -1,23 +1,4 @@
-﻿"""
-evaluation.py
--------------
-Numerical evaluation for Normal PAM and Fair-PAM results.
-
-Metrics computed
-----------------
-  - Total distance (sum of nearest-medoid distances).
-  - Group A average distance.
-  - Group B average distance.
-  - Maximum group-average cost (the fair objective).
-  - Absolute group-cost gap |GA - GB|.
-  - Number of accepted swaps.
-  - Optimisation runtime (seconds).
-  - Percentage improvement in worst-group cost (Fair vs Normal).
-  - Percentage change in total cost (Fair vs Normal).
-
-Also computes per-cluster group-membership counts.
-"""
-
+﻿
 import json
 import csv
 import os
@@ -41,20 +22,7 @@ def evaluate_solution(
     result: dict,
     algorithm_name: str,
 ) -> dict:
-    """
-    Compute a full set of metrics for one algorithm's result.
-
-    Parameters
-    ----------
-    X              : (n, 2) feature matrix.
-    groups         : (n,) group labels 'A' / 'B'.
-    result         : dict returned by run_normal_pam() or run_fair_pam().
-    algorithm_name : str label for the algorithm.
-
-    Returns
-    -------
-    metrics : dict
-    """
+   
     D = _euclidean_distance_matrix(X)
     medoid_indices = result['medoid_indices']
     labels = result['labels']
