@@ -22,8 +22,10 @@ def calculate_group_costs(
 ) -> tuple:
    
     n = D.shape[0] # nXn distance matrix
-    assigned_medoids = medoid_indices[labels]   #tells us which cluster each point belongs to         # shape (n,)
-    point_costs = D[np.arange(n), assigned_medoids]     # shape (n,) #retrieves dist bw every data point and its assigned medoid
+    assigned_medoids = medoid_indices[labels]   
+    #tells us which cluster each point belongs to         # shape (n,)
+    point_costs = D[np.arange(n), assigned_medoids]     
+    # shape (n,) #retrieves dist bw every data point and its assigned medoid
 
 #sepearating the group
     mask_A = (groups == 'A')
@@ -55,12 +57,15 @@ def find_best_fair_swap(
    
     n = D.shape[0]
     k = len(medoid_indices)
-    medoid_set = set(medoid_indices.tolist()) #store current medoid in a set
-    non_medoids = np.array([i for i in range(n) if i not in medoid_set]) #identifying non medoid points
+    medoid_set = set(medoid_indices.tolist()) 
+    #store current medoid in a set
+    non_medoids = np.array([i for i in range(n) if i not in medoid_set]) 
+    #identifying non medoid points
 
     # Baseline fair objective
     labels_curr = assign_clusters(D, medoid_indices)
-    best_fair_obj = calculate_fair_objective(D, medoid_indices, labels_curr, groups) #fairness objective of current clustering
+    best_fair_obj = calculate_fair_objective(D, medoid_indices, labels_curr, groups) 
+    #fairness objective of current clustering
     best_medoid_indices = medoid_indices.copy()
     improved = False
 

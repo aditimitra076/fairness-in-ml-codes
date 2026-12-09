@@ -19,7 +19,7 @@ def kmeans_lloyd(X, k, init_centers, max_iter=300, tol=1e-8):
         for i in range(k):
             members = X[labels == i]
             if len(members) > 0:
-                #getting the mean
+                #getting ordinary arithmetic mean
                 new_centers[i] = members.mean(axis=0)
             # if a cluster becomes empty, keep its old center
 
