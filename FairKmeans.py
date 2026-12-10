@@ -76,9 +76,9 @@ def line_search(X, groups, labels, k, T=60, eps=1e-12):
                 break
             step = 2.0 ** (-(t + 1))
             if difference > 0:
-                gamma += 1/step
+                gamma += step
             else:
-                gamma -= 1/step
+                gamma -= step
 
 #recover the actual fair centers (ci)
     x = x_of_gamma(gamma)
