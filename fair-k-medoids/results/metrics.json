@@ -7,7 +7,7 @@
     "fair_obj": 90.1924,
     "group_cost_gap": 72.1533,
     "n_swaps": 2,
-    "runtime_s": 0.0734,
+    "runtime_s": 0.084,
     "medoid_indices": [
       108,
       219
@@ -31,7 +31,7 @@
     "fair_obj": 47.3645,
     "group_cost_gap": 0.6756,
     "n_swaps": 2,
-    "runtime_s": 0.1155,
+    "runtime_s": 0.1428,
     "medoid_indices": [
       423,
       351

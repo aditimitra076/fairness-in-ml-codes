@@ -1,24 +1,11 @@
-"""
-main.py
--------
-Entry point for the Fair k-Medoids experiment.
 
-Runs Normal PAM and Fair-PAM on the same synthetic dataset,
-evaluates both, generates visualisation figures, and saves all results.
-
-Usage
------
-    python main.py
-
-All output is written to the results/ subdirectory.
-"""
 
 import os
 import sys
 import time
 
 # ---- Project modules ----
-from data import make_fair_kmeans_demo_data
+from data import make_fair_kmedoids_demo_data
 from normal_k_medoids import run_normal_pam
 from fair_k_medoids import run_fair_pam
 from evaluation import (
@@ -55,7 +42,7 @@ def main():
     # 1. Dataset
     # ------------------------------------------------------------------
     print_section('1. Generating synthetic dataset')
-    X, groups = make_fair_kmeans_demo_data(seed=DATA_SEED)
+    X, groups = make_fair_kmedoids_demo_data(seed=DATA_SEED)
     n_A = (groups == 'A').sum()
     n_B = (groups == 'B').sum()
     print(f'  Total observations : {len(X)}')
